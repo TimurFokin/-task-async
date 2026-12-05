@@ -3,27 +3,26 @@
 который завершится через заданное количество миллисекунд со значением, переданным в аргумент.
  */
 export function mock(ms: number): Promise<number> {
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            resolve(ms);
+        }, ms);
+    });
 }
 
 /*
 Перепишите функцию getData так, чтобы она выполнялась быстрее.
  */
-export function getData(): Promise<number[]> {
-    const result: number[] = [];
+export async function getData(): Promise<number[]> {
+    // Вместо последовательного ожидания (100 + 200 + 300 = 600мс),
+    // запускаем все три промиса параллельно. Общее время будет ~300мс (самый долгий).
+    const [data1, data2, data3] = await Promise.all([
+        mock(100),
+        mock(200),
+        mock(300),
+    ]);
 
-    return mock(100)
-        .then((data1) => {
-            result.push(data1);
-            return mock(200);
-        })
-        .then((data2) => {
-            result.push(data2);
-            return mock(300);
-        })
-        .then((data3) => {
-            result.push(data3);
-            return result;
-        });
+    return [data1, data2, data3];
 }
 
 /*
@@ -32,8 +31,13 @@ export function getData(): Promise<number[]> {
  */
 export async function catchException(): Promise<string | undefined> {
     try {
-        Promise.reject(new Error('my error'));
+        // Добавляем await, чтобы catch поймал ошибку
+        await Promise.reject(new Error('my error'));
     } catch (err) {
-        return err.message;
+        // TypeScript требует проверки, что err - это Error
+        if (err instanceof Error) {
+            return err.message;
+        }
+        return String(err);
     }
 }
